@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Broiler Farm Tracker</title>
+  <link rel="manifest" href="manifest.json">
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f4f6f8; margin: 0; padding: 16px; color: #333; }
+    h1, h2 { text-align: center; color: #1b4332; }
+    .card { background: white; padding: 16px; border-radius: 12px; margin-bottom: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
+    label { font-weight: bold; display: block; margin-top: 8px; font-size: 0.9em; }
+    input, button { width: 100%; padding: 10px; margin-top: 4px; border-radius: 6px; border: 1px solid #ccc; box-sizing: border-box; font-size: 1em; }
+    button { background: #2d6a4f; color: white; border: none; font-weight: bold; margin-top: 12px; cursor: pointer; }
+    button:active { background: #1b4332; }
+    .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; text-align: center; }
+    .stat-box { background: #e8f5e9; padding: 10px; border-radius: 8px; }
+    .stat-number { font-size: 1.2em; font-weight: bold; color: #2d6a4f; }
+    table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 0.85em; }
+    th, td { border-bottom: 1px solid #ddd; padding: 8px; text-align: center; }
+  </style>
+</head>
+<body>
+
+  <h1>Broiler Tracker</h1>
+
+  <!-- Dashboard -->
+  <div class="card">
+    <h2>Flock Summary</h2>
+    <div class="stat-grid">
+      <div class="stat-box"><div>Current Live</div><div class="stat-number" id="liveBirds">0</div></div>
+      <div class="stat-box"><div>Mortality Rate</div><div class="stat-number" id="mortalityRate">0%</div></div>
+      <div class="stat-box"><div>Total Feed (kg)</div><div class="stat-number" id="totalFeed">0</div></div>
+      <div class="stat-box"><div>Total Cost</div><div class="stat-number" id="totalCost">$0</div></div>
+    </div>
+  </div>
+
+  <!-- Start New Batch -->
+  <div class="card">
+    <h2>Start New Batch</h2>
+    <label>Chicks Arrived</label>
+    <input type="number" id="initChicks" placeholder="e.g. 500">
+    <label>Chick Cost ($)</label>
+    <input type="number" id="initCost" placeholder="e.g. 400">
+    <button onclick="startBatch()">Initialize Batch</button>
+  </div>
+
+  <!-- Daily Log Entry -->
+  <div class="card">
+    <h2>Log Daily Record</h2>
+    <label>Mortality Today</label>
+    <input type="number" id="dailyMortality" value="0">
+    <label>Feed Intake Today (kg)</label>
+    <input type="number" id="dailyFeed" value="0">
+    <label>Feed Expense Today ($)</label>
+    <input type="number" id="feedExpense" value="0">
+    <button onclick="addLog()">Save Entry</button>
+  </div>
+
+  <!-- Sales Entry -->
+  <div class="card">
+    <h2>Log Sales</h2>
+    <label>Birds Sold</label>
+    <input type="number" id="soldCount" placeholder="e.g. 100">
+    <label>Total Revenue Received ($)</label>
+    <input type="number" id="salesRevenue" placeholder="e.g. 600">
+    <button onclick="addSale()">Save Sale</button>
+  </div>
+
+  <script>
+    let data = JSON.parse(localStorage.getItem('broilerData')) || { initialChicks: 0, initialCost: 0, logs: [], sales: [] };
+
+    function saveData() {
+      localStorage.setItem('broilerData', JSON.stringify(data));
+      updateUI();
+    }
+
+    function startBatch() {
+      data.initialChicks = parseInt(document.getElementById('initChicks').value) || 0;
+      data.initialCost = parseFloat(document.getElementById('initCost').value) || 0;
+      data.logs = [];
+      data.sales = [];
+      saveData();
+    }
+
+    function addLog() {
+      const mortality = parseInt(document.getElementById('dailyMortality').value) || 0;
+      const feed = parseFloat(document.getElementById('dailyFeed').value) || 0;
+      const cost = parseFloat(document.getElementById('feedExpense').value) || 0;
+      
+      data.logs.push({ date: new Date().toLocaleDateString(), mortality, feed, cost });
+      saveData();
+    }
+
+    function addSale() {
+      const count = parseInt(document.getElementById('soldCount').value) || 0;
+      const revenue = parseFloat(document.getElementById('salesRevenue').value) || 0;
+      
+      data.sales.push({ date: new Date().toLocaleDateString(), count, revenue });
+      saveData();
+    }
+
+    function updateUI() {
+      const totalMortality = data.logs.reduce((sum, item) => sum + item.mortality, 0);
+      const totalSold = data.sales.reduce((sum, item) => sum + item.count, 0);
+      const live = data.initialChicks - totalMortality - totalSold;
+      
+      const totalFeed = data.logs.reduce((sum, item) => sum + item.feed, 0);
+      const totalFeedCost = data.logs.reduce((sum, item) => sum + item.cost, 0);
+      const grandCost = data.initialCost + totalFeedCost;
+
+      const mortRate = data.initialChicks > 0 ? ((totalMortality / data.initialChicks) * 100).toFixed(1) : 0;
+
+      document.getElementById('liveBirds').innerText = live;
+      document.getElementById('mortalityRate').innerText = mortRate + '%';
+      document.getElementById('totalFeed').innerText = totalFeed;
+      document.getElementById('totalCost').innerText = '$' + grandCost;
+    }
+
+    updateUI();
+  </script>
+</body>
+</html>
